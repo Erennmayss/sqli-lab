@@ -103,19 +103,3 @@ docker compose up -d --build
 - **Le port 8080 est déjà utilisé** : change `APP_PORT=8080` dans `.env`, puis relance `docker compose up -d` et ouvre le nouveau port sur `127.0.0.1`.
 - **Journaux techniques** : `docker compose exec app sh -lc 'tail -n 50 /var/www/html/logs/sql-errors.log'`.
 
-## Publier le projet sur GitHub
-
-Crée sur GitHub un dépôt vide nommé `sqli-lab`, puis, depuis le dossier du projet, exécute :
-
-```bash
-git init
-git add .
-git status --short
-git check-ignore -v .env
-git commit -m "Initialise SQLi-LAB"
-git branch -M main
-git remote add origin https://github.com/UTILISATEUR/sqli-lab.git
-git push -u origin main
-```
-
-Remplace `UTILISATEUR` par ton nom de compte GitHub. Avant `git commit`, vérifie que `.env`, `sql-errors.log` et les journaux ne figurent pas dans `git status --short`. Seul `.env.example` est destiné au dépôt.
