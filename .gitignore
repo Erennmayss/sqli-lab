@@ -1,0 +1,16 @@
+# Environnement
+.env
+.env.*
+!.env.example
+logs/
+
+# OS & éditeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dépendances éventuelles
+vendor/
+
+sql-errors.log

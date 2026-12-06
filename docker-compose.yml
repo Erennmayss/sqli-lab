@@ -1,0 +1,70 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: sqli-lab-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-sqli_lab}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      DB_NAME: ${DB_NAME:-sqli_lab}
+      DB_VULN_USER: ${DB_VULN_USER:-sqli_vuln}
+      DB_VULN_PASS: ${DB_VULN_PASS}
+      DB_SECURE_USER: ${DB_SECURE_USER:-sqli_secure}
+      DB_SECURE_PASS: ${DB_SECURE_PASS}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./database/init-users.sh:/docker-entrypoint-initdb.d/02-init-users.sh:ro
+    networks:
+      - db_internal
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sqli-lab-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:-SQLi-LAB}
+      APP_ENV: ${APP_ENV:-local}
+      APP_LOG_DIR: /var/www/html/logs
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-sqli_lab}
+      DB_VULN_USER: ${DB_VULN_USER:-sqli_vuln}
+      DB_VULN_PASS: ${DB_VULN_PASS}
+      DB_SECURE_USER: ${DB_SECURE_USER:-sqli_secure}
+      DB_SECURE_PASS: ${DB_SECURE_PASS}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    volumes:
+      - app_logs:/var/www/html/logs
+    networks:
+      - db_internal
+      - app_local
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/api/health.php > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  db_internal:
+    driver: bridge
+    internal: true
+  app_local:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  app_logs:

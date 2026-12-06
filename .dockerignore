@@ -1,0 +1,4 @@
+.git
+.env*
+logs/
+sql-errors.log
