@@ -505,6 +505,11 @@
 
     function initTestsPage() {
         const btnRun = document.getElementById('btn-run-regression');
+        const historyBox = document.getElementById('tests-history-box');
+        const historyCount = document.getElementById('test-history-count');
+        let activeRunGroup = null;
+        let cachedHistory = [];
+
         loadLatestTests();
 
         btnRun.addEventListener('click', async () => {
@@ -513,6 +518,10 @@
             try {
                 const res = await apiPost('/api/tests.php', {});
                 renderTestsSuite(res);
+                if (Array.isArray(res.history)) {
+                    cachedHistory = res.history;
+                    renderTestsHistory(cachedHistory);
+                }
             } finally {
                 btnRun.disabled = false;
             }
@@ -521,6 +530,7 @@
         async function loadLatestTests() {
             try {
                 const data = await apiGet('/api/tests.php');
+                cachedHistory = Array.isArray(data.history) ? data.history : [];
                 if (data.latest) {
                     renderTestsSuite(data.latest);
                 } else {
@@ -528,13 +538,18 @@
                     document.getElementById('tests-results-box').innerHTML =
                         '<div class="empty-state">Cliquez sur « Exécuter toute la suite de tests » pour lancer la vérification réelle.</div>';
                 }
+                renderTestsHistory(cachedHistory);
             } catch {
                 document.getElementById('tests-results-box').innerHTML =
                     '<div class="callout callout-vuln">Impossible de charger les tests.</div>';
+                if (historyBox) {
+                    historyBox.innerHTML = '<div class="callout callout-vuln">Impossible de charger l\'historique.</div>';
+                }
             }
         }
 
         function renderTestsSuite(suite) {
+            activeRunGroup = suite.run_group || null;
             document.getElementById('test-kpi-total').textContent = String(suite.total);
             document.getElementById('test-kpi-passed').textContent = String(suite.passed);
             document.getElementById('test-kpi-failed').textContent = String(suite.failed);
@@ -558,6 +573,64 @@
                     <tbody>${rows}</tbody>
                 </table>
             `;
+        }
+
+        function renderTestsHistory(history) {
+            if (!historyBox) return;
+            if (historyCount) {
+                const count = history.length;
+                historyCount.textContent = `${count} campagne${count > 1 ? 's' : ''}`;
+            }
+
+            if (history.length === 0) {
+                historyBox.innerHTML = '<div class="empty-state">Aucune campagne enregistrée dans l\'historique pour le moment.</div>';
+                return;
+            }
+
+            const rows = history.map((item) => {
+                const isSelected = item.run_group === activeRunGroup;
+                const allPassed = Number(item.failed) === 0;
+                return `
+                    <tr class="${isSelected ? 'is-active-row' : ''}">
+                        <td><span class="badge ${allPassed ? 'badge-sec' : 'badge-vuln'}">${allPassed ? 'PASS' : 'FAIL'}</span></td>
+                        <td><code>${esc(item.run_group)}</code></td>
+                        <td class="muted small">${esc(item.created_at)}</td>
+                        <td><strong>${esc(item.passed)}</strong> / ${esc(item.total)}</td>
+                        <td>${esc(item.pass_rate)}%</td>
+                        <td>${esc(item.total_duration_ms)} ms</td>
+                        <td>
+                            ${isSelected
+                                ? '<span class="badge badge-info">Affichée</span>'
+                                : `<button type="button" class="btn btn-ghost btn-sm btn-load-run" data-run-group="${esc(item.run_group)}">Voir</button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            historyBox.innerHTML = `
+                <table class="data-table">
+                    <thead><tr><th>Verdict</th><th>Campagne</th><th>Date (UTC)</th><th>Score</th><th>Conformité</th><th>Durée</th><th>Action</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+
+            historyBox.querySelectorAll('.btn-load-run').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const group = btn.dataset.runGroup || '';
+                    if (!group) return;
+                    btn.disabled = true;
+                    try {
+                        const res = await apiGet(`/api/tests.php?run_group=${encodeURIComponent(group)}`);
+                        if (res.ok && res.run) {
+                            renderTestsSuite(res.run);
+                            renderTestsHistory(cachedHistory);
+                        }
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+            });
         }
     }
 

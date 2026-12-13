@@ -787,6 +787,14 @@ code {
     letter-spacing: 0.04em;
 }
 
+.data-table tr.is-active-row td {
+    background: rgba(34, 211, 238, 0.08);
+}
+
+html[data-theme="light"] .data-table tr.is-active-row td {
+    background: rgba(117, 70, 200, 0.08);
+}
+
 /* Code compare */
 .code-compare {
     display: flex;

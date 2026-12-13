@@ -51,5 +51,16 @@ Layout::renderHeader('Security Regression Tests', 'tests', 'tests');
         <div class="empty-state">Chargement de la dernière campagne de tests...</div>
     </div>
 </section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Historique des campagnes effectuées</h2>
+        <span class="tag tag-cyan" id="test-history-count">0 campagne</span>
+    </div>
+    <p class="muted small">Sélectionnez une campagne passée pour afficher ses résultats détaillés et comparer les exécutions.</p>
+    <div id="tests-history-box" class="table-wrap">
+        <div class="empty-state">Chargement de l'historique des campagnes...</div>
+    </div>
+</section>
 <?php
 Layout::renderFooter();

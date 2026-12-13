@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use PDO;
 use PDOException;
 
 /**
@@ -69,16 +70,37 @@ final class TestRunner
     public static function latestRun(): ?array
     {
         try {
-            $pdo = Database::secure();
-            $group = $pdo->query('SELECT run_group FROM test_runs ORDER BY id DESC LIMIT 1')->fetchColumn();
+            $group = Database::secure()
+                ->query('SELECT run_group FROM test_runs ORDER BY id DESC LIMIT 1')
+                ->fetchColumn();
             if (!is_string($group) || $group === '') {
                 return null;
             }
-            $stmt = $pdo->prepare(
+            return self::getRun($group);
+        } catch (PDOException $e) {
+            Security::logTechnicalError('test_latest_run', $e);
+            return null;
+        }
+    }
+
+    /**
+     * Charge les résultats détaillés d'une campagne de tests spécifique.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function getRun(string $runGroup): ?array
+    {
+        $runGroup = trim($runGroup);
+        if ($runGroup === '') {
+            return null;
+        }
+
+        try {
+            $stmt = Database::secure()->prepare(
                 'SELECT test_name, scenario, mode, passed, http_status, duration_ms, details, created_at
                  FROM test_runs WHERE run_group = :g ORDER BY id ASC'
             );
-            $stmt->execute(['g' => $group]);
+            $stmt->execute(['g' => $runGroup]);
             $rows = $stmt->fetchAll();
             if ($rows === []) {
                 return null;
@@ -95,11 +117,12 @@ final class TestRunner
                 }
                 $totalDuration += $r['duration_ms'];
             }
+            unset($r);
             $total = count($rows);
 
             return [
                 'ok' => true,
-                'run_group' => $group,
+                'run_group' => $runGroup,
                 'created_at' => $rows[0]['created_at'],
                 'total' => $total,
                 'passed' => $passedCount,
@@ -109,8 +132,52 @@ final class TestRunner
                 'results' => $rows,
             ];
         } catch (PDOException $e) {
-            Security::logTechnicalError('test_latest_run', $e);
+            Security::logTechnicalError('test_get_run', $e);
             return null;
+        }
+    }
+
+    /**
+     * Retourne l'historique résumé des campagnes de tests enregistrées dans MySQL.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function history(int $limit = 20): array
+    {
+        try {
+            $stmt = Database::secure()->prepare(
+                'SELECT run_group,
+                        MIN(created_at) AS created_at,
+                        COUNT(*) AS total,
+                        SUM(passed) AS passed,
+                        ROUND(SUM(duration_ms), 2) AS total_duration_ms
+                 FROM test_runs
+                 GROUP BY run_group
+                 ORDER BY MAX(id) DESC
+                 LIMIT :lim'
+            );
+            $stmt->bindValue(':lim', max(1, min(100, $limit)), PDO::PARAM_INT);
+            $stmt->execute();
+
+            $campaigns = [];
+            foreach ($stmt->fetchAll() as $row) {
+                $total = (int) $row['total'];
+                $passed = (int) $row['passed'];
+                $campaigns[] = [
+                    'run_group' => (string) $row['run_group'],
+                    'created_at' => (string) $row['created_at'],
+                    'total' => $total,
+                    'passed' => $passed,
+                    'failed' => $total - $passed,
+                    'pass_rate' => $total > 0 ? round(($passed / $total) * 100, 1) : 0.0,
+                    'total_duration_ms' => round((float) $row['total_duration_ms'], 2),
+                ];
+            }
+
+            return $campaigns;
+        } catch (PDOException $e) {
+            Security::logTechnicalError('test_history', $e);
+            return [];
         }
     }
 
