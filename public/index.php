@@ -108,8 +108,8 @@ Layout::renderHeader('Dashboard de cybersécurité', 'dashboard', 'dashboard');
         <?php endif; ?>
         <div class="quick-tools">
             <a class="tool-tile" href="/observatory.php">
-                <strong>Observatoire Blind SQLi</strong>
-                <span>Matrice booléenne et graphique des temps de réponse réels (SLEEP(1))</span>
+                <strong>Brute Force Blind Booléenne</strong>
+                <span>Extraction caractère par caractère via l'oracle booléen (linéaire ou dichotomie)</span>
             </a>
             <a class="tool-tile" href="/audit.php">
                 <strong>Rapport d'audit & PDF</strong>

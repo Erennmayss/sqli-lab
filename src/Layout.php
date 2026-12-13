@@ -24,7 +24,7 @@ final class Layout
     <meta name="author" content="U1FMaS1MQUI=">
     <meta name="csrf-token" content="<?= Security::e($csrf) ?>">
     <title><?= Security::e($title) ?> — SQLi-LAB</title>
-    <link rel="stylesheet" href="/assets/style.css?v=3">
+    <link rel="stylesheet" href="/assets/style.css?v=4">
     <script src="/assets/theme.js" defer></script>
 </head>
 <body data-page="<?= Security::e($pageScriptType) ?>" data-active="<?= Security::e($activeNav) ?>">
@@ -108,7 +108,7 @@ final class Layout
     </div>
 </div>
 
-<script src="/assets/app.js?v=4"></script>
+<script src="/assets/app.js?v=5"></script>
 </body>
 </html>
         <?php
