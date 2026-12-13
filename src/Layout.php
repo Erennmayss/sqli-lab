@@ -47,6 +47,8 @@ final class Layout
                     <span class="nav-pill nav-pill-num">S<?= (int) $sc['number'] ?></span>
                 </a>
             <?php endforeach; ?>
+            <a class="nav-link <?= $activeNav === 'audit' ? 'is-active' : '' ?>" href="/audit.php"><span>Historique des tests</span><span class="nav-pill">LOG</span></a>
+            <a class="nav-link <?= $activeNav === 'observatory' ? 'is-active' : '' ?>" href="/observatory.php"><span>Observatoire Blind</span><span class="nav-pill">BLIND</span></a>
             <a class="nav-link <?= $activeNav === 'tests' ? 'is-active' : '' ?>" href="/tests.php"><span>Tests de régression</span><span class="nav-pill">QA</span></a>
         </div>
 
@@ -106,7 +108,7 @@ final class Layout
     </div>
 </div>
 
-<script src="/assets/app.js"></script>
+<script src="/assets/app.js?v=4"></script>
 </body>
 </html>
         <?php
@@ -211,6 +213,16 @@ final class Layout
                 </div>
                 <div id="scenario-results-box">
                     <div class="empty-state">Soumettez le formulaire ou cliquez sur un exemple pour observer le comportement réel de MySQL.</div>
+                </div>
+            </section>
+
+            <section class="panel" id="scenario-history-panel">
+                <div class="panel-header">
+                    <h2>Historique des tests sur ce scénario</h2>
+                    <a class="btn btn-ghost btn-sm" href="/audit.php?scenario=<?= Security::e($scenarioId) ?>">Voir tout l'historique</a>
+                </div>
+                <div id="scenario-history-box" class="table-wrap">
+                    <div class="empty-state">Chargement de l'historique...</div>
                 </div>
             </section>
 

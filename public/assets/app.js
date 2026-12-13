@@ -178,6 +178,24 @@
             });
         }
 
+        loadScenarioHistory();
+
+        async function loadScenarioHistory() {
+            const box = document.getElementById('scenario-history-box');
+            if (!box || !scenarioId) return;
+            try {
+                const data = await apiGet(`/api/audit.php?scenario=${encodeURIComponent(scenarioId)}&limit=10`);
+                const logs = data.logs || [];
+                if (logs.length === 0) {
+                    box.innerHTML = '<div class="empty-state">Aucun test exécuté sur ce scénario pour le moment.</div>';
+                    return;
+                }
+                box.innerHTML = buildAuditTableHtml(logs, false);
+            } catch {
+                box.innerHTML = '<div class="callout callout-vuln">Impossible de charger l\'historique du scénario.</div>';
+            }
+        }
+
         async function executeScenario(mode) {
             const btnRun = document.getElementById('btn-run-scenario');
             btnRun.disabled = true;
@@ -202,6 +220,7 @@
                     renderVisualizer(data.query_visualizer, null);
                     renderSingleResult(data);
                 }
+                await loadScenarioHistory();
             } catch {
                 document.getElementById('scenario-results-box').innerHTML =
                     '<div class="callout callout-vuln">Erreur lors de la communication JSON avec le serveur.</div>';
@@ -634,6 +653,28 @@
         }
     }
 
+    function buildAuditTableHtml(logs, includeScenario) {
+        const rows = logs.map((l) => `
+            <tr>
+                <td class="muted small">${esc(l.created_at)}</td>
+                ${includeScenario ? `<td><code>${esc(l.scenario)}</code></td>` : ''}
+                <td><span class="badge ${l.mode === 'vulnerable' ? 'badge-vuln' : 'badge-sec'}">${esc(l.mode)}</span></td>
+                <td><code>${esc(l.payload_preview)}</code></td>
+                <td><code>${esc(l.http_status)}</code></td>
+                <td>${Number(l.vulnerable_exploited) === 1 ? '<span class="badge badge-vuln">Exploitée</span>' : '<span class="badge badge-sec">Maîtrisée</span>'}</td>
+                <td>${esc(l.duration_ms)} ms</td>
+                <td class="small">${esc(l.summary)}</td>
+            </tr>
+        `).join('');
+
+        return `
+            <table class="data-table">
+                <thead><tr><th>Date (UTC)</th>${includeScenario ? '<th>Scénario</th>' : ''}<th>Mode</th><th>Entrée</th><th>HTTP</th><th>Verdict</th><th>Durée</th><th>Résumé</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+        `;
+    }
+
     // Page Audit Report
     if (document.body.dataset.page === 'audit') {
         initAuditPage();
@@ -643,6 +684,11 @@
         const scenarioSel = document.getElementById('audit-filter-scenario');
         const modeSel = document.getElementById('audit-filter-mode');
         const btnRefresh = document.getElementById('btn-refresh-audit');
+
+        const urlScenario = new URLSearchParams(window.location.search).get('scenario');
+        if (urlScenario && scenarioSel.querySelector(`option[value="${CSS.escape(urlScenario)}"]`)) {
+            scenarioSel.value = urlScenario;
+        }
 
         async function loadAudit() {
             const sc = encodeURIComponent(scenarioSel.value);
@@ -663,25 +709,7 @@
                 return;
             }
 
-            const rows = logs.map((l) => `
-                <tr>
-                    <td class="muted small">${esc(l.created_at)}</td>
-                    <td><code>${esc(l.scenario)}</code></td>
-                    <td><span class="badge ${l.mode === 'vulnerable' ? 'badge-vuln' : 'badge-sec'}">${esc(l.mode)}</span></td>
-                    <td><code>${esc(l.payload_preview)}</code></td>
-                    <td><code>${esc(l.http_status)}</code></td>
-                    <td>${Number(l.vulnerable_exploited) === 1 ? '<span class="badge badge-vuln">Exploitée</span>' : '<span class="badge badge-sec">Maîtrisée</span>'}</td>
-                    <td>${esc(l.duration_ms)} ms</td>
-                    <td class="small">${esc(l.summary)}</td>
-                </tr>
-            `).join('');
-
-            box.innerHTML = `
-                <table class="data-table">
-                    <thead><tr><th>Date (UTC)</th><th>Scénario</th><th>Mode</th><th>Entrée</th><th>HTTP</th><th>Verdict</th><th>Durée</th><th>Résumé</th></tr></thead>
-                    <tbody>${rows}</tbody>
-                </table>
-            `;
+            box.innerHTML = buildAuditTableHtml(logs, true);
         }
 
         scenarioSel.addEventListener('change', loadAudit);
