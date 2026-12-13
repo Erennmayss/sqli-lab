@@ -49,6 +49,7 @@ final class Layout
             <?php endforeach; ?>
             <a class="nav-link <?= $activeNav === 'audit' ? 'is-active' : '' ?>" href="/audit.php"><span>Historique des tests</span><span class="nav-pill">LOG</span></a>
             <a class="nav-link <?= $activeNav === 'observatory' ? 'is-active' : '' ?>" href="/observatory.php"><span>Observatoire Blind</span><span class="nav-pill">BLIND</span></a>
+            <a class="nav-link <?= $activeNav === 'challenges' ? 'is-active' : '' ?>" href="/challenges.php"><span>Mode Challenge</span><span class="nav-pill">CTF</span></a>
             <a class="nav-link <?= $activeNav === 'tests' ? 'is-active' : '' ?>" href="/tests.php"><span>Tests de régression</span><span class="nav-pill">QA</span></a>
         </div>
 
