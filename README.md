@@ -6,11 +6,11 @@ SQLi-LAB est un laboratoire pédagogique local pour comprendre les injections SQ
 
 ## Fonctionnalités
 
-- Sept scénarios : authentification, injection numérique, `UNION`, erreurs SQL, blind booléenne, blind temporelle et `ORDER BY`.
-- Modes **Vulnérable**, **Sécurisé** et comparaison **Attack vs Defense**, avec visualiseur de requête.
-- Observatoire temporel, tests de régression, historique d’audit et export PDF.
-- Défis pédagogiques, bouton de réinitialisation, thèmes sombre et clair.
-- Exercices complémentaires dans `activites/`, accessibles sous `/activites/`.
+- Sept scénarios : authentification, injection numérique, UNION, erreurs SQL, blind booléenne, blind temporelle et ORDER BY.
+- Modes Vulnérable, Sécurisé et comparaison Attack vs Defense, avec visualiseur de requête et historique des tests par scénario.
+- Observatoire Blind dédié à l’attaque par brute force blind booléenne (extraction séquentielle ou dichotomique ASCII).
+- Historique complet d’audit, suite de tests de régression (12 assertions avec historique des campagnes) et export PDF natif.
+- Mode Challenge (7 défis pratiques CTF validés en direct), bouton de réinitialisation, thèmes sombre et clair.
 
 ## Prérequis
 
